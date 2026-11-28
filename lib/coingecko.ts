@@ -54,27 +54,6 @@ export async function fetchChart(
   return prices;
 }
 
-export interface FaucetStatus {
-  status: string;
-  funded: boolean;
-  balanceFlop: string;
-  remainingFlop: string;
-  nextFreeAt?: string;
-}
-
-export async function fetchFaucet(): Promise<FaucetStatus> {
-  const res = await fetch("https://faucet.flop.network/limits");
-  if (!res.ok) throw new Error(`Faucet returned ${res.status}`);
-  const json = await res.json();
-  return {
-    status: json.faucet.status,
-    funded: json.faucet.funded,
-    balanceFlop: String(json.faucet.balanceFlop),
-    remainingFlop: String(json.faucet.dailyCap?.remainingFlop ?? "0"),
-    nextFreeAt: json.faucet.dailyCap?.nextFreeAt,
-  };
-}
-
 export function fmtUsd(n: number): string {
   if (!Number.isFinite(n)) return "—";
   if (n === 0) return "$0";

@@ -9,13 +9,11 @@ import TokenList from "../components/TokenList";
 import TimeframeDropdown from "../components/TimeframeDropdown";
 import {
   fetchChart,
-  fetchFaucet,
   fetchMarkets,
   fmtCompact,
   fmtPct,
   fmtUsd,
   TIMEFRAMES,
-  type FaucetStatus,
   type MarketCoin,
   type Timeframe,
 } from "../lib/coingecko";
@@ -80,8 +78,6 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [watchlist, setWatchlist] = useState<Set<string>>(new Set());
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [faucet, setFaucet] = useState<FaucetStatus | null>(null);
-  const [faucetError, setFaucetError] = useState(false);
 
   const loadMarkets = useCallback(async () => {
     setCoinsLoading(true);
@@ -105,20 +101,6 @@ export default function Home() {
   useEffect(() => {
     loadMarkets();
   }, [loadMarkets]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchFaucet()
-      .then((f) => {
-        if (!cancelled) setFaucet(f);
-      })
-      .catch(() => {
-        if (!cancelled) setFaucetError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     try {
@@ -195,8 +177,7 @@ export default function Home() {
           setDrawerOpen(false);
         }}
         watchlistCount={watchlist.size}
-        faucet={faucet}
-        faucetError={faucetError}
+        page="home"
         mobileOpen={drawerOpen}
         onCloseMobile={() => setDrawerOpen(false)}
       />

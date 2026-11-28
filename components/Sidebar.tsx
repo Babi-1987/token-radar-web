@@ -1,8 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import Logo from "./Logo";
-import { fmtCount, type FaucetStatus } from "../lib/coingecko";
 
 export type View = "radar" | "watchlist";
 
@@ -10,77 +10,72 @@ interface SidebarProps {
   view: View;
   onViewChange: (v: View) => void;
   watchlistCount: number;
-  faucet: FaucetStatus | null;
-  faucetError: boolean;
+  /** Which route this sidebar is rendered on. */
+  page: "home" | "flop";
   mobileOpen: boolean;
   onCloseMobile: () => void;
-}
-
-function FaucetCard({
-  faucet,
-  faucetError,
-}: {
-  faucet: FaucetStatus | null;
-  faucetError: boolean;
-}) {
-  let label = "Checking…";
-  let pill = "bg-zinc-800 text-zinc-400";
-  if (faucetError) {
-    label = "Unreachable";
-    pill = "bg-zinc-800 text-zinc-400";
-  } else if (faucet) {
-    if (faucet.status === "open") {
-      label = "Open";
-      pill = "bg-emerald-500/15 text-emerald-300";
-    } else if (faucet.status === "daily_cap_reached") {
-      label = "Daily cap hit";
-      pill = "bg-amber-500/15 text-amber-300";
-    } else if (faucet.status === "low_balance") {
-      label = "Low balance";
-      pill = "bg-red-500/15 text-red-300";
-    } else {
-      label = faucet.status;
-      pill = "bg-zinc-800 text-zinc-300";
-    }
-  }
-
-  return (
-    <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-500">
-          FLOP faucet
-        </p>
-        <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${pill}`}
-        >
-          {label}
-        </span>
-      </div>
-      <p className="mt-2 font-mono text-sm text-zinc-200">
-        {faucet ? `${fmtCount(parseFloat(faucet.balanceFlop))} FLOP` : "—"}
-      </p>
-      <p className="mt-0.5 text-xs text-zinc-500">
-        {faucet
-          ? `Daily left: ${fmtCount(parseFloat(faucet.remainingFlop))} FLOP`
-          : "FLOP testnet • auto-claim watch is on"}
-      </p>
-    </div>
-  );
 }
 
 function NavContent({
   view,
   onViewChange,
   watchlistCount,
-  faucet,
-  faucetError,
-}: Omit<SidebarProps, "mobileOpen" | "onCloseMobile">) {
+  page,
+  onCloseMobile,
+}: Omit<SidebarProps, "mobileOpen">) {
   const item = (active: boolean) =>
     `flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
       active
         ? "bg-zinc-900 text-zinc-100 shadow-[inset_2px_0_0_#34d399]"
         : "text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200"
     }`;
+
+  const radarIcon = (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 12 L19 5" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    </svg>
+  );
+
+  const starIcon = (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z" />
+    </svg>
+  );
+
+  const flopIcon = (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+      <circle cx="12" cy="12" r="6.5" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    </svg>
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -95,54 +90,59 @@ function NavContent({
       </div>
 
       <nav className="flex flex-col gap-1">
-        <button
-          type="button"
-          onClick={() => onViewChange("radar")}
-          className={item(view === "radar")}
+        {page === "home" ? (
+          <>
+            <button
+              type="button"
+              onClick={() => onViewChange("radar")}
+              className={item(view === "radar")}
+            >
+              {radarIcon}
+              Radar
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewChange("watchlist")}
+              className={item(view === "watchlist")}
+            >
+              {starIcon}
+              Watchlist
+              <span className="ml-auto rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-300">
+                {watchlistCount}
+              </span>
+            </button>
+          </>
+        ) : (
+          <>
+            <Link href="/" className={item(false)} onClick={onCloseMobile}>
+              {radarIcon}
+              Radar
+            </Link>
+            <Link href="/" className={item(false)} onClick={onCloseMobile}>
+              {starIcon}
+              Watchlist
+              <span className="ml-auto rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-300">
+                {watchlistCount}
+              </span>
+            </Link>
+          </>
+        )}
+        <Link
+          href="/flop"
+          className={item(page === "flop")}
+          onClick={onCloseMobile}
         >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <circle cx="12" cy="12" r="4.5" />
-            <path d="M12 12 L19 5" />
-            <circle cx="12" cy="12" r="1.2" fill="currentColor" />
-          </svg>
-          Radar
-        </button>
-        <button
-          type="button"
-          onClick={() => onViewChange("watchlist")}
-          className={item(view === "watchlist")}
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden="true"
-          >
-            <path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z" />
-          </svg>
-          Watchlist
-          <span className="ml-auto rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-300">
-            {watchlistCount}
+          {flopIcon}
+          FLOP
+          <span className="ml-auto rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-500">
+            testnet
           </span>
-        </button>
+        </Link>
       </nav>
 
       <div className="mt-auto pt-6">
-        <FaucetCard faucet={faucet} faucetError={faucetError} />
-        <p className="mt-3 px-1 text-[11px] leading-relaxed text-zinc-600">
-          Data: CoinGecko • Prices in USD
+        <p className="px-1 text-[11px] leading-relaxed text-zinc-600">
+          Data: CoinGecko • FLOP testnet • Prices in USD
         </p>
       </div>
     </div>

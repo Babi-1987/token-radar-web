@@ -16,7 +16,8 @@ PROOF.mkdir(parents=True, exist_ok=True)
 BASE = "http://localhost:3000"
 
 MARKETS = (FIX / "markets.json").read_text()
-FAUCET = (FIX / "faucet.json").read_text()
+FAUCET = (FIX / "flop-limits.json").read_text()
+CHAIN = (FIX / "flop-chain.json").read_text()
 CHARTS = {
     ("bitcoin", "1"): (FIX / "chart-btc-1d.json").read_text(),
     ("bitcoin", "7"): (FIX / "chart-btc-7d.json").read_text(),
@@ -39,6 +40,8 @@ def stub_routes(page):
             route.fulfill(status=200, content_type="application/json", body=body)
         elif "faucet.flop.network/limits" in url:
             route.fulfill(status=200, content_type="application/json", body=FAUCET)
+        elif "faucet.flop.network/chain" in url:
+            route.fulfill(status=200, content_type="application/json", body=CHAIN)
         else:
             route.continue_()
 
@@ -127,6 +130,31 @@ def main():
         print(f"[splash] shows again after reload (should be False): {splash_again}")
         if splash_again:
             failures.append("splash showed twice in one session")
+
+        # ---- FLOP route (desktop) ----
+        flop_link = page.locator('aside a[href="/flop"]').count()
+        print(f"[nav] sidebar FLOP link on home: {flop_link}")
+        if flop_link < 1:
+            failures.append("sidebar FLOP link missing on home")
+        old_card = page.locator("text=FLOP faucet").count()
+        print(f"[nav] old sidebar faucet card still on home (should be 0): {old_card}")
+        if old_card > 0:
+            failures.append("old faucet card still in sidebar")
+        page.goto(BASE + "/flop", wait_until="networkidle")
+        page.wait_for_selector("text=Daily cap", timeout=15000)
+        page.wait_for_timeout(800)
+        for section in ["FLOP Testnet", "Daily cap", "Claim grants", "Sponsor capacity", "Chain"]:
+            vis = page.locator(f"text={section}").first.is_visible()
+            print(f"[flop] section '{section}' visible: {vis}")
+            if not vis:
+                failures.append(f"FLOP section missing: {section}")
+        bal = page.locator("text=79.0M FLOP").first.is_visible()
+        print(f"[flop] faucet balance from fixture (79.0M FLOP) visible: {bal}")
+        if not bal:
+            failures.append("FLOP balance did not render")
+        page.screenshot(path=str(PROOF / "08-desktop-flop.png"))
+        if not check_overflow(page, "desktop flop"):
+            failures.append("desktop flop horizontal overflow")
         page.close()
 
         # ---- Mobile ----
@@ -149,6 +177,13 @@ def main():
         mpage.get_by_role("button", name="Close menu").click()
         mpage.wait_for_timeout(400)
         mpage.screenshot(path=str(PROOF / "07-mobile-dashboard.png"))
+        # Mobile FLOP route
+        mpage.goto(BASE + "/flop", wait_until="networkidle")
+        mpage.wait_for_selector("text=Daily cap", timeout=15000)
+        mpage.wait_for_timeout(800)
+        if not check_overflow(mpage, "mobile flop"):
+            failures.append("mobile flop horizontal overflow")
+        mpage.screenshot(path=str(PROOF / "09-mobile-flop.png"))
         ctx.close()
         browser.close()
 
