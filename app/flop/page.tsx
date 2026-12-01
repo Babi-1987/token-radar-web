@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { motion } from "motion/react";
 import Logo from "../../components/Logo";
 import Sidebar from "../../components/Sidebar";
+import SpeedCounter from "../../components/SpeedCounter";
 import { fmtCount } from "../../lib/coingecko";
 import {
   fetchFlopChain,
@@ -20,22 +20,38 @@ import {
 
 const WATCH_KEY = "token-radar-watchlist";
 
+/* Bento telemetry stat card (std. 5): header bar (bold label left, small
+   tag right), kinetic SpeedCounter for numeric values, one-line sub
+   below. Equal height via h-full flex col justify-between. */
 function Stat({
   label,
+  tag,
   value,
+  counter,
   sub,
 }: {
   label: string;
+  tag: string;
   value: string;
+  counter?: { value: number; format: (n: number) => string };
   sub?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/60 px-4 py-3.5">
-      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
-        {label}
-      </p>
-      <p className="mt-1.5 font-mono text-lg font-semibold leading-snug text-zinc-100">
-        {value}
+    <div className="flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">
+          {label}
+        </p>
+        <span className="shrink-0 rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-zinc-400">
+          {tag}
+        </span>
+      </div>
+      <p className="mt-1.5 truncate font-mono text-lg font-semibold leading-snug text-zinc-100">
+        {counter ? (
+          <SpeedCounter value={counter.value} format={counter.format} />
+        ) : (
+          value
+        )}
       </p>
       {sub && <p className="mt-0.5 truncate text-xs text-zinc-500">{sub}</p>}
     </div>
@@ -62,9 +78,9 @@ function Row({
   value: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-zinc-800/50 py-2.5 last:border-0">
-      <span className="text-sm text-zinc-400">{label}</span>
-      <span className="text-right font-mono text-sm text-zinc-100">{value}</span>
+    <div className="flex min-w-0 items-baseline justify-between gap-3 border-b border-zinc-800/50 py-2.5 last:border-0">
+      <span className="min-w-0 shrink-0 text-sm text-zinc-400">{label}</span>
+      <span className="min-w-0 truncate text-right font-mono text-sm text-zinc-100">{value}</span>
     </div>
   );
 }
@@ -82,14 +98,14 @@ function SponsorCard({
   const stakeUsed = parseFloat(side.dailyStakeBudget.usedFlop);
   const stakePct = stakeLimit > 0 ? (stakeUsed / stakeLimit) * 100 : 0;
   return (
-    <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 sm:p-5">
+    <div className="flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-zinc-100">{title}</h3>
+        <h3 className="font-display text-sm font-bold text-zinc-100">{title}</h3>
         <span className="rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-300">
           {side.status}
         </span>
       </div>
-      <div className="mt-4">
+      <div className="mt-4 min-w-0">
         <Row label="Active" value={`${cap.active} / ${cap.max} slots`} />
         <Row label="Capacity used" value={`${cap.used} / ${cap.max}`} />
         <div className="py-2.5">
@@ -131,6 +147,25 @@ function Skeleton() {
         <div className="h-64 rounded-2xl border border-zinc-800/80 bg-zinc-900/60" />
       </div>
     </div>
+  );
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 17L17 7" />
+      <path d="M8 7h9v9" />
+    </svg>
   );
 }
 
@@ -180,7 +215,7 @@ export default function FlopPage() {
   const capPct = capLimit > 0 ? (capUsed / capLimit) * 100 : 0;
 
   return (
-    <div className="flex min-h-screen overflow-x-hidden bg-zinc-950 text-zinc-100">
+    <div className="flex min-h-screen bg-zinc-950 text-zinc-100">
       <Sidebar
         view="radar"
         onViewChange={() => undefined}
@@ -211,23 +246,19 @@ export default function FlopPage() {
             </svg>
           </button>
           <Logo size={28} />
-          <span className="text-sm font-semibold tracking-[0.2em]">
+          <span className="font-display text-sm font-bold tracking-[0.2em]">
             TOKEN RADAR
           </span>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-          >
+          <div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
+              <div className="min-w-0">
                 <p className="font-mono text-xs uppercase tracking-[0.25em] text-emerald-400">
                   Live • FLOP Testnet
                 </p>
-                <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+                <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
                   FLOP Testnet
                 </h1>
                 <p className="mt-1 text-sm text-zinc-400">
@@ -267,30 +298,42 @@ export default function FlopPage() {
                 <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
                   <Stat
                     label="Faucet balance"
+                    tag="FLOP"
                     value={`${fmtCount(parseFloat(faucet.balanceFlop))} FLOP`}
+                    counter={{
+                      value: parseFloat(faucet.balanceFlop),
+                      format: (n) => `${fmtCount(n)} FLOP`,
+                    }}
                     sub={faucet.funded ? "Funded" : "Not funded"}
                   />
                   <Stat
                     label="Daily cap left"
+                    tag="FLOP"
                     value={`${fmtCount(parseFloat(cap?.remainingFlop ?? "0"))} FLOP`}
+                    counter={{
+                      value: parseFloat(cap?.remainingFlop ?? "0"),
+                      format: (n) => `${fmtCount(n)} FLOP`,
+                    }}
                     sub={`of ${fmtCount(capLimit)} per day`}
                   />
                   <Stat
                     label="Faucet status"
+                    tag="Live"
                     value={status?.label ?? "—"}
                     sub={`Pending grants: ${faucet.pendingGrants}`}
                   />
                   <Stat
                     label="Next refill"
-                    value={cap ? fmtWibTime(cap.nextFreeAt) : "—"}
-                    sub={cap ? fmtWibDate(cap.nextFreeAt) : "Rolling 24h window"}
+                    tag="WIB"
+                    value={cap?.nextFreeAt ? fmtWibTime(cap.nextFreeAt) : "—"}
+                    sub={cap?.nextFreeAt ? fmtWibDate(cap.nextFreeAt) : "Rolling 24h window"}
                   />
                 </div>
 
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
-                  <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 sm:p-5">
+                  <div className="flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 sm:p-5">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-sm font-semibold text-zinc-100">
+                      <h2 className="font-display text-sm font-bold text-zinc-100">
                         Daily cap
                       </h2>
                       <span
@@ -305,7 +348,7 @@ export default function FlopPage() {
                     <div className="mt-2">
                       <Bar pct={capPct} />
                     </div>
-                    <div className="mt-4">
+                    <div className="mt-4 min-w-0">
                       <Row
                         label="Remaining today"
                         value={`${fmtCount(parseFloat(cap?.remainingFlop ?? "0"))} FLOP`}
@@ -320,16 +363,16 @@ export default function FlopPage() {
                       />
                       <Row
                         label="Next free at"
-                        value={cap ? fmtWib(cap.nextFreeAt) : "—"}
+                        value={cap?.nextFreeAt ? fmtWib(cap.nextFreeAt) : "—"}
                       />
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 sm:p-5">
-                    <h2 className="text-sm font-semibold text-zinc-100">
+                  <div className="flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 sm:p-5">
+                    <h2 className="font-display text-sm font-bold text-zinc-100">
                       Claim grants
                     </h2>
-                    <div className="mt-4">
+                    <div className="mt-4 min-w-0">
                       <Row
                         label="Anonymous"
                         value={`${faucet.anonymous.grantFlop} FLOP • cooldown ${fmtCooldown(faucet.anonymous.addressCooldownSeconds)}`}
@@ -362,7 +405,7 @@ export default function FlopPage() {
                 </div>
 
                 <div className="mt-4">
-                  <h2 className="px-1 text-sm font-semibold text-zinc-100">
+                  <h2 className="px-1 font-display text-sm font-bold text-zinc-100">
                     Sponsor capacity
                   </h2>
                   <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -376,7 +419,7 @@ export default function FlopPage() {
 
                 {chain && (
                   <div className="mt-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 sm:p-5">
-                    <h2 className="text-sm font-semibold text-zinc-100">
+                    <h2 className="font-display text-sm font-bold text-zinc-100">
                       Chain
                     </h2>
                     <div className="mt-3 grid gap-x-8 sm:grid-cols-2">
@@ -393,14 +436,25 @@ export default function FlopPage() {
                   </div>
                 )}
 
-                <footer className="mt-6 text-center text-xs text-zinc-600">
-                  Source: faucet.flop.network • FLOP Testnet •{" "}
-                  {limits.stale ? "Data may be stale • " : ""}
-                  as of {fmtWib(limits.asOf)}
+                <footer className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs text-zinc-600">
+                  <span>
+                    FLOP Testnet
+                    {limits.stale ? " • Data may be stale" : ""} • as of{" "}
+                    {fmtWib(limits.asOf)}
+                  </span>
+                  <a
+                    href="https://faucet.flop.network"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+                  >
+                    Source: faucet.flop.network
+                    <ExternalLinkIcon />
+                  </a>
                 </footer>
               </>
             ) : null}
-          </motion.div>
+          </div>
         </main>
       </div>
     </div>

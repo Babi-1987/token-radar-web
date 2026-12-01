@@ -83,14 +83,21 @@ export default function TokenList({
                   : ""
               }`}
             >
-              <img
-                src={c.image}
-                alt=""
-                width={32}
-                height={32}
-                className="h-8 w-8 shrink-0 rounded-full bg-zinc-800"
-                loading="lazy"
-              />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800">
+                <img
+                  src={c.image}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 rounded-full"
+                  loading="lazy"
+                  onError={(e) => {
+                    // CoinGecko image failed — the zinc circle stays as the
+                    // clean neutral mark (std. 3).
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-zinc-100">
                   {c.name}

@@ -82,7 +82,7 @@ function NavContent({
       <div className="flex items-center gap-3 px-2 pb-6">
         <Logo size={40} />
         <div>
-          <p className="text-sm font-bold tracking-[0.18em] text-zinc-100">
+          <p className="font-display text-sm font-bold tracking-[0.18em] text-zinc-100">
             TOKEN RADAR
           </p>
           <p className="text-[11px] text-zinc-500">Early token discovery</p>
@@ -90,6 +90,9 @@ function NavContent({
       </div>
 
       <nav className="flex flex-col gap-1">
+        <p className="px-3 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-600">
+          Markets
+        </p>
         {page === "home" ? (
           <>
             <button
@@ -127,6 +130,9 @@ function NavContent({
             </Link>
           </>
         )}
+        <p className="px-3 pb-1 pt-4 font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-600">
+          Testnet
+        </p>
         <Link
           href="/flop"
           className={item(page === "flop")}
@@ -153,7 +159,7 @@ export default function Sidebar(props: SidebarProps) {
   const { mobileOpen, onCloseMobile } = props;
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-zinc-800/80 bg-zinc-950 p-4 md:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-zinc-800/80 bg-zinc-950 p-4 md:block">
         <NavContent {...props} />
       </aside>
 

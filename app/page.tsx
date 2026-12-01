@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Logo from "../components/Logo";
 import Sidebar, { type View } from "../components/Sidebar";
+import SpeedCounter from "../components/SpeedCounter";
 import TokenChart from "../components/TokenChart";
 import TokenList from "../components/TokenList";
 import TimeframeDropdown from "../components/TimeframeDropdown";
@@ -20,20 +21,34 @@ import {
 
 const WATCH_KEY = "token-radar-watchlist";
 
+/* Bento telemetry stat card (std. 5): header bar (bold label left, small
+   tag right), kinetic SpeedCounter hero number, one-line tabular
+   breakdown below. Equal height via h-full flex col justify-between. */
 function Stat({
   label,
+  tag,
   value,
+  format,
   tone,
+  breakdown,
 }: {
   label: string;
-  value: string;
+  tag: string;
+  value: number;
+  format: (n: number) => string;
   tone?: "up" | "down";
+  breakdown?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/60 px-4 py-3.5">
-      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
-        {label}
-      </p>
+    <div className="flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">
+          {label}
+        </p>
+        <span className="shrink-0 rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-zinc-400">
+          {tag}
+        </span>
+      </div>
       <p
         className={`mt-1.5 truncate font-mono text-lg font-semibold ${
           tone === "up"
@@ -43,8 +58,13 @@ function Stat({
               : "text-zinc-100"
         }`}
       >
-        {value}
+        <SpeedCounter value={value} format={format} />
       </p>
+      {breakdown && (
+        <p className="mt-1 truncate font-mono text-[11px] text-zinc-500">
+          {breakdown}
+        </p>
+      )}
     </div>
   );
 }
@@ -63,6 +83,25 @@ function SkeletonRows() {
         </div>
       ))}
     </div>
+  );
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 17L17 7" />
+      <path d="M8 7h9v9" />
+    </svg>
   );
 }
 
@@ -168,8 +207,13 @@ export default function Home() {
       ? ((chart[chart.length - 1][1] - chart[0][1]) / chart[0][1]) * 100
       : 0;
 
+  const totalTopVolume = useMemo(
+    () => coins.reduce((s, c) => s + (c.total_volume || 0), 0),
+    [coins],
+  );
+
   return (
-    <div className="flex min-h-screen overflow-x-hidden bg-zinc-950 text-zinc-100">
+    <div className="flex min-h-screen bg-zinc-950 text-zinc-100">
       <Sidebar
         view={view}
         onViewChange={(v) => {
@@ -203,23 +247,19 @@ export default function Home() {
             </svg>
           </button>
           <Logo size={28} />
-          <span className="text-sm font-semibold tracking-[0.2em]">
+          <span className="font-display text-sm font-bold tracking-[0.2em]">
             TOKEN RADAR
           </span>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-          >
+          <div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
+              <div className="min-w-0">
                 <p className="font-mono text-xs uppercase tracking-[0.25em] text-emerald-400">
                   Live • CoinGecko
                 </p>
-                <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+                <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
                   {view === "watchlist" ? "Watchlist" : "Radar"}
                 </h1>
                 <p className="mt-1 text-sm text-zinc-400">
@@ -239,16 +279,45 @@ export default function Home() {
 
             {selected && (
               <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Stat label="Price" value={fmtUsd(selected.current_price)} />
+                <Stat
+                  label="Price"
+                  tag="USD"
+                  value={selected.current_price}
+                  format={fmtUsd}
+                  breakdown={`Range ${timeframe.label}: ${fmtPct(chartChange)}`}
+                />
                 <Stat
                   label="24h Change"
-                  value={fmtPct(selected.price_change_percentage_24h)}
+                  tag="24H"
+                  value={selected.price_change_percentage_24h}
+                  format={fmtPct}
                   tone={
                     selected.price_change_percentage_24h >= 0 ? "up" : "down"
                   }
+                  breakdown="24h window • vs USD"
                 />
-                <Stat label="Market Cap" value={fmtCompact(selected.market_cap)} />
-                <Stat label="24h Volume" value={fmtCompact(selected.total_volume)} />
+                <Stat
+                  label="Market Cap"
+                  tag="USD"
+                  value={selected.market_cap}
+                  format={fmtCompact}
+                  breakdown={
+                    selected.market_cap > 0
+                      ? `Vol / Mcap ${((selected.total_volume / selected.market_cap) * 100).toFixed(1)}%`
+                      : undefined
+                  }
+                />
+                <Stat
+                  label="24h Volume"
+                  tag="USD"
+                  value={selected.total_volume}
+                  format={fmtCompact}
+                  breakdown={
+                    totalTopVolume > 0
+                      ? `Top-12 share: ${((selected.total_volume / totalTopVolume) * 100).toFixed(1)}%`
+                      : undefined
+                  }
+                />
               </div>
             )}
 
@@ -256,18 +325,25 @@ export default function Home() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 px-4 py-4 sm:px-5">
                 <div className="flex min-w-0 items-center gap-3">
                   {selected && (
-                    <img
-                      src={selected.image}
-                      alt=""
-                      width={40}
-                      height={40}
-                      className="h-10 w-10 shrink-0 rounded-full bg-zinc-800"
-                    />
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800">
+                      <img
+                        src={selected.image}
+                        alt=""
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 rounded-full"
+                        onError={(e) => {
+                          // CoinGecko image failed — the zinc circle stays
+                          // as the clean neutral mark (std. 3).
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    </span>
                   )}
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-zinc-100">
+                    <p className="truncate font-display text-base font-bold text-zinc-100">
                       {selected ? selected.name : "—"}
-                      <span className="ml-2 font-mono text-xs uppercase text-zinc-500">
+                      <span className="ml-2 font-mono text-xs font-normal uppercase text-zinc-500">
                         {selected?.symbol ?? ""}
                       </span>
                     </p>
@@ -288,36 +364,72 @@ export default function Home() {
                     </p>
                   </div>
                 </div>
-                <TimeframeDropdown value={timeframe} onChange={setTimeframe} />
+                <div className="flex items-center gap-2">
+                  {/* Non-blocking background refresh (std. 1): the old
+                      chart stays on screen, only a small badge spins. */}
+                  {chartLoading && chart.length >= 2 && (
+                    <span className="flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-mono text-[11px] text-zinc-400">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                      syncing…
+                    </span>
+                  )}
+                  <TimeframeDropdown value={timeframe} onChange={setTimeframe} />
+                </div>
               </div>
               <div className="relative px-2 py-4 sm:px-4">
-                {chartLoading ? (
+                {chartLoading && chart.length < 2 ? (
                   <div
-                    className="flex h-[260px] animate-pulse items-center justify-center"
+                    className="flex h-[278px] animate-pulse items-center justify-center"
                     aria-hidden="true"
                   >
                     <div className="h-40 w-11/12 rounded-xl bg-zinc-800/70" />
                   </div>
                 ) : chart.length >= 2 ? (
-                  <TokenChart
-                    data={chart}
-                    up={chartUp}
-                    timeframeLabel={timeframe.label}
-                  />
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`${selectedId}-${timeframe.label}`}
+                      initial={{ opacity: 0, scaleY: 0.12, y: 14 }}
+                      animate={{ opacity: 1, scaleY: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 320,
+                        damping: 28,
+                      }}
+                      style={{ transformOrigin: "bottom" }}
+                    >
+                      <TokenChart
+                        data={chart}
+                        up={chartUp}
+                        timeframeLabel={timeframe.label}
+                      />
+                    </motion.div>
+                  </AnimatePresence>
                 ) : (
-                  <p className="flex h-[260px] items-center justify-center text-sm text-zinc-500">
+                  <p className="flex h-[278px] items-center justify-center text-sm text-zinc-500">
                     Chart unavailable — try another timeframe.
                   </p>
                 )}
               </div>
-              <p className="border-t border-zinc-800/80 px-5 py-3 text-xs text-zinc-500">
-                Source: CoinGecko • Prices in USD • {timeframe.label} range
+              <p className="flex items-center justify-between gap-3 border-t border-zinc-800/80 px-5 py-3 text-xs text-zinc-500">
+                <span>
+                  Prices in USD • {timeframe.label} range
+                </span>
+                <a
+                  href="https://www.coingecko.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex shrink-0 items-center gap-1 font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+                >
+                  Source: CoinGecko
+                  <ExternalLinkIcon />
+                </a>
               </p>
             </div>
 
             <div className="mt-4 overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60">
               <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-3 sm:px-5">
-                <h2 className="text-sm font-semibold text-zinc-100">
+                <h2 className="font-display text-sm font-bold text-zinc-100">
                   {view === "watchlist" ? "Your watchlist" : "Trending by volume"}
                 </h2>
                 <span className="font-mono text-xs text-zinc-500">
@@ -355,12 +467,7 @@ export default function Home() {
                 />
               )}
             </div>
-
-            <footer className="mt-6 text-center text-xs text-zinc-600">
-              Token Radar — built with the Fullstack UI Architect standards •
-              Data: CoinGecko
-            </footer>
-          </motion.div>
+          </div>
         </main>
       </div>
     </div>

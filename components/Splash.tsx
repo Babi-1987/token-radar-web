@@ -6,6 +6,10 @@ import Logo from "./Logo";
 
 const KEY = "token-radar-splash-seen";
 
+/* Brand-derived preloader (std. 1 + 2): the radar logo itself animates
+   in 4 staggered parts (Logo `animated`) — no generic spinner, no plain
+   "Loading..." text. Once per session, click to dismiss, skipped for
+   prefers-reduced-motion. */
 export default function Splash() {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -13,6 +17,9 @@ export default function Splash() {
   useEffect(() => {
     setMounted(true);
     try {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
       if (!sessionStorage.getItem(KEY)) {
         setVisible(true);
         const t = setTimeout(() => {
@@ -49,19 +56,23 @@ export default function Splash() {
           role="button"
           aria-label="Skip intro"
         >
-          <div className="relative flex items-center justify-center">
-            <div className="animate-radar-spin absolute h-28 w-28 rounded-full border-2 border-transparent border-t-emerald-400" />
-            <Logo size={96} />
-          </div>
-          <p className="mt-6 text-sm font-semibold tracking-[0.35em] text-zinc-100">
+          <Logo size={96} animated />
+          <motion.p
+            className="mt-6 font-display text-sm font-bold tracking-[0.35em] text-zinc-100"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5, duration: 0.3 }}
+          >
             TOKEN RADAR
-          </p>
-          <p className="mt-2 text-xs tracking-widest text-zinc-500">
+          </motion.p>
+          <motion.p
+            className="mt-2 font-mono text-xs tracking-widest text-zinc-500"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.65, duration: 0.3 }}
+          >
             EARLY TOKEN DISCOVERY
-          </p>
-          <div className="mt-8 h-0.5 w-40 overflow-hidden rounded bg-zinc-800">
-            <div className="animate-loadbar h-full w-full bg-emerald-400" />
-          </div>
+          </motion.p>
         </motion.div>
       )}
     </AnimatePresence>
