@@ -113,3 +113,85 @@ body {
 .animate-page-in {
   animation: page-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
+
+/* Vaultra-pattern ambient globe (homepage hero/KPI backdrop): slow
+   drift + glow shift + coin bob. Transform + opacity only (GPU
+   properties), so the 4 KPI SpeedCounters keep 60fps. Static under
+   prefers-reduced-motion. Globe accents only — the site stays dark
+   zinc; magenta/blue never become primary colors. */
+.vaultra-globe {
+  opacity: 0.7;
+}
+
+@media (max-width: 639px) {
+  .vaultra-globe {
+    opacity: 0.45;
+  }
+}
+
+.vaultra-glow-magenta {
+  background: radial-gradient(
+    circle,
+    rgba(217, 70, 239, 0.5),
+    transparent 65%
+  );
+  filter: blur(48px);
+}
+
+.vaultra-glow-blue {
+  background: radial-gradient(
+    circle,
+    rgba(59, 130, 246, 0.45),
+    transparent 65%
+  );
+  filter: blur(48px);
+}
+
+@keyframes vaultra-drift {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+.vaultra-drift {
+  animation: vaultra-drift 48s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes vaultra-glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+.vaultra-glow {
+  animation: vaultra-glow 12s ease-in-out infinite alternate;
+}
+
+@keyframes vaultra-bob {
+  from {
+    transform: translateY(-6px);
+  }
+  to {
+    transform: translateY(6px);
+  }
+}
+
+.vaultra-coin {
+  animation: vaultra-bob 6s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vaultra-drift,
+  .vaultra-glow,
+  .vaultra-coin {
+    animation: none;
+  }
+}

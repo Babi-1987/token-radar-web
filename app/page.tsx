@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import GlobeBackdrop from "../components/GlobeBackdrop";
 import Logo from "../components/Logo";
 import Sidebar, { type View } from "../components/Sidebar";
 import SpeedCounter from "../components/SpeedCounter";
@@ -254,7 +255,13 @@ export default function Home() {
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
           <div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            {/* Vaultra ambient globe: decorative layer behind the hero
+                title + KPI grid only. Content sits above it (z-10);
+                the wrapper clips the globe so it never overflows. */}
+            <div className="relative overflow-hidden">
+              <GlobeBackdrop coins={coins} />
+              <div className="relative z-10">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
                 <p className="font-mono text-xs uppercase tracking-[0.25em] text-emerald-400">
                   Live • CoinGecko
@@ -320,6 +327,8 @@ export default function Home() {
                 />
               </div>
             )}
+              </div>
+            </div>
 
             <div className="mt-4 overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 px-4 py-4 sm:px-5">
